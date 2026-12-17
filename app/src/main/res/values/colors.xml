@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F6F7F5</color>
+    <color name="bg_warm">#F2F6F4</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_alt">#EEF5F2</color>
+    <color name="ink">#14231F</color>
+    <color name="ink_muted">#5E716B</color>
+    <color name="brand">#0F6A5A</color>
+    <color name="brand_dark">#0A4D41</color>
+    <color name="brand_soft">#DCEFEB</color>
+    <color name="accent">#C9A24A</color>
+    <color name="danger">#B54A3C</color>
+    <color name="danger_soft">#F9ECEA</color>
+    <color name="line">#D9E5E1</color>
+    <color name="white">#FFFFFF</color>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- outer circle -->
+    <path
+        android:fillColor="#0F6A5A"
+        android:pathData="M60,6a54,54 0 1,0 0,108a54,54 0 1,0 0,-108z" />
+    <!-- inner ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D6EAE5"
+        android:strokeWidth="2.5"
+        android:pathData="M60,14a46,46 0 1,0 0,92a46,46 0 1,0 0,-92z" />
+    <!-- message bubble -->
+    <path
+        android:fillColor="#F7FBFA"
+        android:pathData="M38,40h44c4.4,0 8,3.6 8,8v20c0,4.4 -3.6,8 -8,8H52l-10,9v-9h-4c-4.4,0 -8,-3.6 -8,-8V48c0,-4.4 3.6,-8 8,-8z" />
+    <!-- check -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#0F6A5A"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M50,58l7,7 15,-16" />
+    <!-- small currency dot -->
+    <path
+        android:fillColor="#C9A24A"
+        android:pathData="M78,36m-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0" />
+</vector>
