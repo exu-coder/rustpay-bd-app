@@ -88,18 +88,36 @@ public class SmsParser {
 
     public static String formatTelegramMessage(Result r) {
         StringBuilder sb = new StringBuilder();
-        sb.append("💰 <b>𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 — Payment SMS Received</b>\n\n");
-        sb.append("<b>Provider:</b> ").append(escape(r.provider)).append("\n");
-        sb.append("<b>TrxID:</b> ").append(r.trxId != null ? escape(r.trxId) : "Not found").append("\n");
-        sb.append("<b>Amount:</b> ").append(r.amount != null ? escape(r.amount) : "Not found").append("\n");
-        if (r.sender != null) sb.append("<b>Sender:</b> ").append(escape(r.sender)).append("\n");
-        sb.append("<b>From:</b> ").append(escape(r.from)).append("\n");
-        sb.append("\n<b>Message:</b>\n").append(escape(r.raw));
+        sb.append("💰 ").append(serifBold("Rust Pay — Payment SMS Received")).append("\n\n");
+        sb.append(serifBold("Provider:")).append(" ").append(escape(r.provider)).append("\n");
+        sb.append(serifBold("TrxID:")).append(" ").append(r.trxId != null ? escape(r.trxId) : serifBold("Not found")).append("\n");
+        sb.append(serifBold("Amount:")).append(" ").append(r.amount != null ? escape(r.amount) : serifBold("Not found")).append("\n");
+        if (r.sender != null) sb.append(serifBold("Sender:")).append(" ").append(escape(r.sender)).append("\n");
+        sb.append(serifBold("From:")).append(" ").append(escape(r.from)).append("\n");
+        sb.append("\n").append(serifBold("Message:")).append("\n").append(escape(r.raw));
         return sb.toString();
     }
 
     public static String escape(String s) {
         if (s == null) return "";
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    public static String serifBold(String input) {
+        if (input == null) return "";
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (c >= 'A' && c <= 'Z') {
+                out.appendCodePoint(0x1D400 + (c - 'A'));
+            } else if (c >= 'a' && c <= 'z') {
+                out.appendCodePoint(0x1D41A + (c - 'a'));
+            } else if (c >= '0' && c <= '9') {
+                out.appendCodePoint(0x1D7CE + (c - '0'));
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
     }
 }
