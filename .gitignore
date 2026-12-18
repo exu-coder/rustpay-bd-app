@@ -11,3 +11,4 @@ app/build/
 build-manual/
 *.keystore
 *.jks
+*.apk

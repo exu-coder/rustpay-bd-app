@@ -7,15 +7,28 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.graphics.BitmapFactory;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,41 +51,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        inputBotToken = findViewById(R.id.inputBotToken);
-        inputChatId = findViewById(R.id.inputChatId);
-        inputChannelUrl = findViewById(R.id.inputChannelUrl);
-        switchEnabled = findViewById(R.id.switchEnabled);
-        statusText = findViewById(R.id.statusText);
-        logText = findViewById(R.id.logText);
-
-        Button btnSave = findViewById(R.id.btnSave);
-        Button btnTest = findViewById(R.id.btnTest);
-        Button btnPermission = findViewById(R.id.btnPermission);
-        Button btnOpenChannel = findViewById(R.id.btnOpenChannel);
-        Button btnClearLog = findViewById(R.id.btnClearLog);
+        setContentView(buildUi());
 
         loadConfig();
         refreshLog();
         updateStatus();
-
-        btnSave.setOnClickListener(v -> saveConfig());
-        btnTest.setOnClickListener(v -> sendTest());
-        btnPermission.setOnClickListener(v -> requestSmsPermissions());
-        btnOpenChannel.setOnClickListener(v -> openChannel());
-        btnClearLog.setOnClickListener(v -> {
-            LogStore.clear(this);
-            refreshLog();
-            Toast.makeText(this, "Log cleared", Toast.LENGTH_SHORT).show();
-        });
-
-        switchEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            Config.setEnabled(this, isChecked);
-            updateStatus();
-        });
-
-        // Ask for permission on first open
         requestSmsPermissionsIfNeeded();
     }
 
@@ -92,11 +75,371 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        try {
-            unregisterReceiver(logReceiver);
-        } catch (Exception ignored) {
-        }
+        try { unregisterReceiver(logReceiver); } catch (Exception ignored) {}
     }
+
+    private View buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.parseColor("#F6F7F5"));
+        scroll.setFillViewport(true);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(root, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Header
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setBackgroundColor(Color.parseColor("#0A4D41"));
+        header.setPadding(dp(22), dp(28), dp(22), dp(28));
+        root.addView(header);
+
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(headerRow);
+
+        ImageView logo = new ImageView(this);
+        logo.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription("SMS Relay logo");
+        loadAssetImage(logo, "logo_circle.png");
+        headerRow.addView(logo);
+
+        LinearLayout titleCol = new LinearLayout(this);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams tclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tclp.leftMargin = dp(14);
+        titleCol.setLayoutParams(tclp);
+        headerRow.addView(titleCol);
+
+        TextView appTitle = new TextView(this);
+        appTitle.setText("SMS Payment Relay");
+        appTitle.setTextColor(Color.parseColor("#F5FAF8"));
+        appTitle.setTextSize(24);
+        appTitle.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        titleCol.addView(appTitle);
+
+        TextView appSub = new TextView(this);
+        appSub.setText("Payment SMS to Telegram, automatically");
+        appSub.setTextColor(Color.parseColor("#C7DDD7"));
+        appSub.setTextSize(13);
+        appSub.setTypeface(Typeface.SERIF);
+        LinearLayout.LayoutParams asLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        asLp.topMargin = dp(3);
+        appSub.setLayoutParams(asLp);
+        titleCol.addView(appSub);
+
+        // Content
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(18), dp(18), dp(18));
+        root.addView(content);
+
+        // Status card
+        LinearLayout statusCard = card();
+        content.addView(statusCard, cardLp());
+
+        statusCard.addView(sectionLabel("STATUS"));
+
+        statusText = new TextView(this);
+        statusText.setText("Status: checking...");
+        statusText.setTextSize(15);
+        statusText.setTextColor(Color.parseColor("#14231F"));
+        statusText.setLineSpacing(dp(4), 1f);
+        statusText.setTypeface(Typeface.SERIF);
+        LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stLp.topMargin = dp(8);
+        statusText.setLayoutParams(stLp);
+        statusCard.addView(statusText);
+
+        switchEnabled = new Switch(this);
+        switchEnabled.setText("Relay enabled");
+        switchEnabled.setChecked(true);
+        switchEnabled.setTextSize(16);
+        switchEnabled.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        switchEnabled.setTextColor(Color.parseColor("#14231F"));
+        switchEnabled.setMinHeight(dp(48));
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        swLp.topMargin = dp(14);
+        switchEnabled.setLayoutParams(swLp);
+        switchEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            Config.setEnabled(this, isChecked);
+            updateStatus();
+        });
+        statusCard.addView(switchEnabled);
+
+        // Settings card
+        LinearLayout settingsCard = card();
+        LinearLayout.LayoutParams scLp = cardLp();
+        scLp.topMargin = dp(16);
+        content.addView(settingsCard, scLp);
+
+        settingsCard.addView(sectionTitle("Telegram settings"));
+        settingsCard.addView(sectionSub("Payment SMS details will be sent to this bot chat."));
+
+        settingsCard.addView(fieldLabel("Bot token", 18));
+        inputBotToken = input("123456:ABC-DEF...", false);
+        settingsCard.addView(inputBotToken);
+
+        settingsCard.addView(fieldLabel("Chat ID", 14));
+        inputChatId = input("8379062893", false);
+        settingsCard.addView(inputChatId);
+
+        settingsCard.addView(fieldLabel("Channel URL (reference)", 14));
+        inputChannelUrl = input("https://t.me/+...", true);
+        settingsCard.addView(inputChannelUrl);
+
+        LinearLayout row1 = buttonRow(18);
+        Button btnSave = primaryButton("Save settings");
+        Button btnTest = secondaryButton("Send test");
+        row1.addView(btnSave, rowBtnLp(0));
+        LinearLayout.LayoutParams testLp = rowBtnLp(dp(10));
+        row1.addView(btnTest, testLp);
+        settingsCard.addView(row1);
+
+        LinearLayout row2 = buttonRow(10);
+        Button btnPermission = outlineButton("Grant SMS permission");
+        Button btnOpenChannel = outlineButton("Open channel");
+        row2.addView(btnPermission, rowBtnLp(0));
+        LinearLayout.LayoutParams ocLp = rowBtnLp(dp(10));
+        row2.addView(btnOpenChannel, ocLp);
+        settingsCard.addView(row2);
+
+        // Log card
+        LinearLayout logCard = card();
+        LinearLayout.LayoutParams lcLp = cardLp();
+        lcLp.topMargin = dp(16);
+        content.addView(logCard, lcLp);
+
+        LinearLayout logHeader = new LinearLayout(this);
+        logHeader.setOrientation(LinearLayout.HORIZONTAL);
+        logHeader.setGravity(Gravity.CENTER_VERTICAL);
+        logCard.addView(logHeader);
+
+        TextView logTitle = sectionTitle("Activity log");
+        LinearLayout.LayoutParams ltLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        logTitle.setLayoutParams(ltLp);
+        logHeader.addView(logTitle);
+
+        Button btnClearLog = outlineButton("Clear");
+        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+        btnClearLog.setLayoutParams(clearLp);
+        btnClearLog.setMinWidth(dp(72));
+        logHeader.addView(btnClearLog);
+
+        logCard.addView(sectionSub("Recent SMS forwarding results appear here."));
+
+        logText = new TextView(this);
+        logText.setText("No logs yet.");
+        logText.setTextSize(12);
+        logText.setTextColor(Color.parseColor("#334155"));
+        logText.setTypeface(Typeface.MONOSPACE);
+        logText.setLineSpacing(dp(3), 1f);
+        logText.setTextIsSelectable(true);
+        GradientDrawable logBg = new GradientDrawable();
+        logBg.setColor(Color.parseColor("#F7FAF9"));
+        logBg.setCornerRadius(dp(10));
+        logBg.setStroke(dp(1), Color.parseColor("#E4ECEA"));
+        logText.setBackground(logBg);
+        logText.setPadding(dp(14), dp(14), dp(14), dp(14));
+        LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        logLp.topMargin = dp(14);
+        logText.setLayoutParams(logLp);
+        logCard.addView(logText);
+
+        TextView tip = new TextView(this);
+        tip.setText("Tip: keep this app installed, allow SMS permission, and disable battery optimization for reliable forwarding.");
+        tip.setTextSize(12);
+        tip.setTextColor(Color.parseColor("#6B7C77"));
+        tip.setTypeface(Typeface.SERIF);
+        tip.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams tipLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tipLp.topMargin = dp(16);
+        tipLp.bottomMargin = dp(10);
+        tip.setLayoutParams(tipLp);
+        content.addView(tip);
+
+        // Actions
+        btnSave.setOnClickListener(v -> saveConfig());
+        btnTest.setOnClickListener(v -> sendTest());
+        btnPermission.setOnClickListener(v -> requestSmsPermissions());
+        btnOpenChannel.setOnClickListener(v -> openChannel());
+        btnClearLog.setOnClickListener(v -> {
+            LogStore.clear(this);
+            refreshLog();
+            Toast.makeText(this, "Log cleared", Toast.LENGTH_SHORT).show();
+        });
+
+        return scroll;
+    }
+
+    // --- UI helpers ---
+
+    private LinearLayout card() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.WHITE);
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(1), Color.parseColor("#DCE8E5"));
+        l.setBackground(bg);
+        l.setPadding(dp(18), dp(18), dp(18), dp(18));
+        l.setElevation(dp(2));
+        return l;
+    }
+
+    private LinearLayout.LayoutParams cardLp() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private TextView sectionLabel(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(13);
+        t.setTextColor(Color.parseColor("#5E716B"));
+        t.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        t.setLetterSpacing(0.05f);
+        return t;
+    }
+
+    private TextView sectionTitle(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(20);
+        t.setTextColor(Color.parseColor("#14231F"));
+        t.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        return t;
+    }
+
+    private TextView sectionSub(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(13);
+        t.setTextColor(Color.parseColor("#5E716B"));
+        t.setTypeface(Typeface.SERIF);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(4);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private TextView fieldLabel(String text, int topDp) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(12);
+        t.setTextColor(Color.parseColor("#42524E"));
+        t.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(topDp);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private EditText input(String hint, boolean uri) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setSingleLine(true);
+        e.setMinHeight(dp(48));
+        e.setBackgroundColor(Color.parseColor("#F7FAF9"));
+        e.setPadding(dp(12), dp(12), dp(12), dp(12));
+        e.setTextSize(14);
+        e.setTextColor(Color.parseColor("#14231F"));
+        e.setHintTextColor(Color.parseColor("#8A9A96"));
+        e.setInputType(uri ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI : InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(6);
+        e.setLayoutParams(lp);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#F7FAF9"));
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(dp(1), Color.parseColor("#D9E5E1"));
+        e.setBackground(bg);
+        return e;
+    }
+
+    private LinearLayout buttonRow(int topDp) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(topDp);
+        r.setLayoutParams(lp);
+        return r;
+    }
+
+    private LinearLayout.LayoutParams rowBtnLp(int leftMarginDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        lp.leftMargin = leftMarginDp;
+        return lp;
+    }
+
+    private Button primaryButton(String text) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        b.setTextColor(Color.WHITE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#0F6A5A"));
+        bg.setCornerRadius(dp(12));
+        b.setBackground(bg);
+        b.setPadding(dp(8), dp(8), dp(8), dp(8));
+        return b;
+    }
+
+    private Button secondaryButton(String text) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        b.setTextColor(Color.parseColor("#0F6A5A"));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#EDF5F3"));
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(1), Color.parseColor("#CFE0DB"));
+        b.setBackground(bg);
+        b.setPadding(dp(8), dp(8), dp(8), dp(8));
+        return b;
+    }
+
+    private Button outlineButton(String text) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.SERIF);
+        b.setTextColor(Color.parseColor("#14231F"));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.WHITE);
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(1), Color.parseColor("#C9D8D4"));
+        b.setBackground(bg);
+        b.setPadding(dp(8), dp(8), dp(8), dp(8));
+        return b;
+    }
+
+    private void loadAssetImage(ImageView view, String name) {
+        try {
+            InputStream is = getAssets().open(name);
+            view.setImageBitmap(BitmapFactory.decodeStream(is));
+            is.close();
+        } catch (Exception ignored) { }
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    // --- existing logic ---
 
     private void loadConfig() {
         inputBotToken.setText(Config.getBotToken(this));
@@ -119,13 +462,9 @@ public class MainActivity extends Activity {
         boolean enabled = Config.isEnabled(this);
         StringBuilder sb = new StringBuilder();
         sb.append("Status: ");
-        if (!enabled) {
-            sb.append("DISABLED");
-        } else if (!hasSms) {
-            sb.append("NEEDS SMS PERMISSION");
-        } else {
-            sb.append("ACTIVE (waiting for SMS)");
-        }
+        if (!enabled) sb.append("DISABLED");
+        else if (!hasSms) sb.append("NEEDS SMS PERMISSION");
+        else sb.append("ACTIVE (waiting for SMS)");
         sb.append("\nSMS permission: ").append(hasSms ? "granted" : "NOT granted");
         sb.append("\nChat ID: ").append(Config.getChatId(this));
         statusText.setText(sb.toString());
@@ -144,9 +483,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && !hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
             needed.add(Manifest.permission.POST_NOTIFICATIONS);
         }
-        if (!needed.isEmpty()) {
-            requestPermissions(needed.toArray(new String[0]), 1001);
-        }
+        if (!needed.isEmpty()) requestPermissions(needed.toArray(new String[0]), 1001);
     }
 
     private void requestSmsPermissions() {
@@ -157,9 +494,7 @@ public class MainActivity extends Activity {
         List<String> needed = new ArrayList<String>();
         needed.add(Manifest.permission.RECEIVE_SMS);
         needed.add(Manifest.permission.READ_SMS);
-        if (Build.VERSION.SDK_INT >= 33) {
-            needed.add(Manifest.permission.POST_NOTIFICATIONS);
-        }
+        if (Build.VERSION.SDK_INT >= 33) needed.add(Manifest.permission.POST_NOTIFICATIONS);
         requestPermissions(needed.toArray(new String[0]), 1001);
     }
 
@@ -168,11 +503,8 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         updateStatus();
         boolean smsGranted = hasPermission(Manifest.permission.RECEIVE_SMS);
-        if (smsGranted) {
-            Toast.makeText(this, "SMS permission granted. Relay is ready.", Toast.LENGTH_SHORT).show();
-        } else {
-            Toast.makeText(this, "SMS permission not granted. The app cannot read payment SMS.", Toast.LENGTH_LONG).show();
-        }
+        if (smsGranted) Toast.makeText(this, "SMS permission granted. Relay is ready.", Toast.LENGTH_SHORT).show();
+        else Toast.makeText(this, "SMS permission not granted. The app cannot read payment SMS.", Toast.LENGTH_LONG).show();
     }
 
     private void sendTest() {
@@ -180,7 +512,6 @@ public class MainActivity extends Activity {
         final String token = Config.getBotToken(this);
         final String chatId = Config.getChatId(this);
         final String msg = "✅ <b>SMS Payment Relay test</b>\n\nThis is a test message from your SMS Relay app.\nIf you see this, Telegram forwarding is working.\n\nChat ID: <code>" + SmsParser.escape(chatId) + "</code>";
-
         Toast.makeText(this, "Sending test message...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             final TelegramSender.SendResult result = TelegramSender.send(token, chatId, msg);
@@ -206,16 +537,13 @@ public class MainActivity extends Activity {
             return;
         }
         try {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            startActivity(i);
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
             Toast.makeText(this, "Could not open URL: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     private void refreshLog() {
-        if (logText != null) {
-            logText.setText(LogStore.getAllText(this));
-        }
+        if (logText != null) logText.setText(LogStore.getAllText(this));
     }
 }
