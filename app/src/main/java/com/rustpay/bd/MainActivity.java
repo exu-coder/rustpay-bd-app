@@ -516,7 +516,7 @@ public class MainActivity extends Activity {
         saveConfig();
         final String token = Config.getBotToken(this);
         final String chatId = Config.getChatId(this);
-        final String msg = "✅ <b>𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 test</b>\n\nThis is a test message from your 𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 app.\nIf you see this, Telegram forwarding is working.\n\nChat ID: <code>" + SmsParser.escape(chatId) + "</code>";
+        final String msg = "✅ <b>𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 test</b>\n\n<b>This is a test message from your 𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 app.</b>\n<b>If you see this, Telegram forwarding is working.</b>\n\n<b>Chat ID:</b> " + SmsParser.escape(chatId);
         Toast.makeText(this, "Sending test message...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             final TelegramSender.SendResult result = TelegramSender.send(token, chatId, msg);

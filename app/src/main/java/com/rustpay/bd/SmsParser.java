@@ -88,13 +88,13 @@ public class SmsParser {
 
     public static String formatTelegramMessage(Result r) {
         StringBuilder sb = new StringBuilder();
-        sb.append("💰 <b>Payment SMS Received</b>\n\n");
+        sb.append("💰 <b>𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 — Payment SMS Received</b>\n\n");
         sb.append("<b>Provider:</b> ").append(escape(r.provider)).append("\n");
-        sb.append("<b>TrxID:</b> ").append(r.trxId != null ? "<code>" + escape(r.trxId) + "</code>" : "Not found").append("\n");
+        sb.append("<b>TrxID:</b> ").append(r.trxId != null ? escape(r.trxId) : "Not found").append("\n");
         sb.append("<b>Amount:</b> ").append(r.amount != null ? escape(r.amount) : "Not found").append("\n");
         if (r.sender != null) sb.append("<b>Sender:</b> ").append(escape(r.sender)).append("\n");
         sb.append("<b>From:</b> ").append(escape(r.from)).append("\n");
-        sb.append("\n<b>Message:</b>\n<pre>").append(escape(r.raw)).append("</pre>");
+        sb.append("\n<b>Message:</b>\n").append(escape(r.raw));
         return sb.toString();
     }
 
