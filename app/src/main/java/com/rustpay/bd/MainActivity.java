@@ -89,11 +89,18 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0B5345"));
         try {
-            InputStream is = getAssets().open("bc.png");
+            InputStream is = getAssets().open("bc.jpg");
             BitmapDrawable bd = new BitmapDrawable(getResources(), BitmapFactory.decodeStream(is));
             root.setBackground(bd);
             is.close();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            try {
+                InputStream is2 = getAssets().open("bc.png");
+                BitmapDrawable bd2 = new BitmapDrawable(getResources(), BitmapFactory.decodeStream(is2));
+                root.setBackground(bd2);
+                is2.close();
+            } catch (Exception ignored2) {}
+        }
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -257,7 +264,7 @@ public class MainActivity extends Activity {
         logText.setText("No logs yet.");
         logText.setTextSize(12);
         logText.setTextColor(Color.parseColor("#E8FFFFFF"));
-        logText.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
+        logText.setTypeface(getTemplateFont());
         logText.setLineSpacing(dp(3),1f);
         logText.setTextIsSelectable(true);
         LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(-1,-2); logLp.topMargin = dp(14);
@@ -588,7 +595,30 @@ public class MainActivity extends Activity {
         if (start >= json.length()) return null;
         if (json.charAt(start) == '"') {
             start++; StringBuilder sb = new StringBuilder();
-            while (start < json.length()) { char c = json.charAt(start++); if (c == '\\') { if (start < json.length()) sb.append(json.charAt(start++)); } else if (c == '"') break; else sb.append(c); }
+            while (start < json.length()) {
+                char c = json.charAt(start++);
+                if (c == '\\') {
+                    if (start >= json.length()) break;
+                    char n = json.charAt(start++);
+                    if (n == 'u' && start + 4 <= json.length()) {
+                        String hex = json.substring(start, start + 4);
+                        try {
+                            int code = Integer.parseInt(hex, 16);
+                            sb.append((char) code);
+                        } catch (Exception e) {
+                            sb.append("\\u").append(hex);
+                        }
+                        start += 4;
+                    } else if (n == '"') sb.append('"');
+                    else if (n == '\\') sb.append('\\');
+                    else if (n == '/') sb.append('/');
+                    else if (n == 'n') sb.append('\n');
+                    else if (n == 'r') sb.append('\r');
+                    else if (n == 't') sb.append('\t');
+                    else sb.append(n);
+                } else if (c == '"') break;
+                else sb.append(c);
+            }
             return sb.toString();
         } else {
             int end = start; while (end < json.length() && "-0123456789".indexOf(json.charAt(end)) >= 0) end++;

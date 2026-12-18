@@ -38,11 +38,18 @@ public class SplashActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0B5345"));
         try {
-            InputStream is = getAssets().open("bc.png");
+            InputStream is = getAssets().open("loadingbc.jpeg");
             BitmapDrawable bd = new BitmapDrawable(getResources(), BitmapFactory.decodeStream(is));
             root.setBackground(bd);
             is.close();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            try {
+                InputStream is2 = getAssets().open("bc.jpg");
+                BitmapDrawable bd2 = new BitmapDrawable(getResources(), BitmapFactory.decodeStream(is2));
+                root.setBackground(bd2);
+                is2.close();
+            } catch (Exception ignored2) {}
+        }
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -70,7 +77,7 @@ public class SplashActivity extends Activity {
         logoLp.gravity = Gravity.CENTER;
         logo.setLayoutParams(logoLp);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        loadAssetImage(logo, "logo_circle.png");
+        loadAssetImage(logo, "loging.png");
         circleFrame.addView(logo);
         content.addView(circleFrame);
 
@@ -130,8 +137,20 @@ public class SplashActivity extends Activity {
     private void loadAssetImage(ImageView view, String name) {
         try {
             InputStream is = getAssets().open(name);
-            view.setImageBitmap(BitmapFactory.decodeStream(is));
+            android.graphics.Bitmap bmp = BitmapFactory.decodeStream(is);
             is.close();
+            if (bmp == null) return;
+            int size = Math.min(bmp.getWidth(), bmp.getHeight());
+            int x = (bmp.getWidth() - size) / 2;
+            int y = (bmp.getHeight() - size) / 2;
+            android.graphics.Bitmap square = android.graphics.Bitmap.createBitmap(bmp, x, y, size, size);
+            android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(out);
+            android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint);
+            paint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+            canvas.drawBitmap(square, 0, 0, paint);
+            view.setImageBitmap(out);
         } catch (Exception ignored) {}
     }
 
