@@ -67,7 +67,7 @@ public class SplashActivity extends Activity {
         View circleBg = new View(this);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(Color.parseColor("#330B5345"));
+        bg.setColor(Color.parseColor("#33FFFFFF"));
         bg.setStroke(dp(2), Color.parseColor("#88FFFFFF"));
         circleBg.setBackground(bg);
         circleFrame.addView(circleBg, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));

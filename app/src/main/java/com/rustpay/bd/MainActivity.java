@@ -309,7 +309,7 @@ public class MainActivity extends Activity {
     private View makeToggle(Typeface tf) {
         FrameLayout wrap = new FrameLayout(this);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#E60B5345"));
+        bg.setColor(Color.parseColor("#99FFFFFF"));
         bg.setCornerRadius(dp(999));
         wrap.setBackground(bg);
         wrap.setLayoutParams(new LinearLayout.LayoutParams(dp(50), dp(28)));
@@ -339,7 +339,7 @@ public class MainActivity extends Activity {
     private void applyToggleVisual(View wrap, View knob, boolean on) {
         relayEnabled = on;
         GradientDrawable bg = (GradientDrawable) wrap.getBackground();
-        bg.setColor(on ? Color.parseColor("#F20B5345") : Color.parseColor("#38FFFFFF"));
+        bg.setColor(on ? Color.parseColor("#99FFFFFF") : Color.parseColor("#38FFFFFF"));
         FrameLayout.LayoutParams klp = (FrameLayout.LayoutParams) knob.getLayoutParams();
         klp.leftMargin = on ? dp(25) : dp(3);
         klp.topMargin = dp(3);
@@ -421,9 +421,9 @@ public class MainActivity extends Activity {
         return lp;
     }
 
-    private Button primaryBtn(String text, Typeface tf) { return styledBtn(text, tf, "#C70B5345", "#73FFFFFF"); }
-    private Button secondaryBtn(String text, Typeface tf) { return styledBtn(text, tf, "#47FFFFFF", "#80FFFFFF"); }
-    private Button outlineBtn(String text, Typeface tf) { return styledBtn(text, tf, "#24FFFFFF", "#66FFFFFF"); }
+    private Button primaryBtn(String text, Typeface tf) { return styledBtn(text, tf, "#3DFFFFFF", "#80FFFFFF"); }
+    private Button secondaryBtn(String text, Typeface tf) { return styledBtn(text, tf, "#3DFFFFFF", "#80FFFFFF"); }
+    private Button outlineBtn(String text, Typeface tf) { return styledBtn(text, tf, "#3DFFFFFF", "#80FFFFFF"); }
 
     private Button styledBtn(String text, Typeface tf, String bgColor, String stroke) {
         Button b = new Button(this);
