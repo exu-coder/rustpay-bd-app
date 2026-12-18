@@ -8,7 +8,7 @@ public class Config {
 
     // Defaults provided by user
     public static final String DEFAULT_BOT_TOKEN = "9204698147:AAHYWwxgrez9wTCY75_wzT29cdyniSiAgzw";
-    public static final String DEFAULT_CHAT_ID = "8379062893";
+    public static final String DEFAULT_CHAT_ID = "-1005738192641";
     public static final String DEFAULT_CHANNEL_URL = "https://t.me/+azU_8tk-ogJlYjJl";
 
     private static SharedPreferences prefs(Context ctx) {

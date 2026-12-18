@@ -122,10 +122,10 @@ public class MainActivity extends Activity {
         titleCol.addView(appTitle);
 
         TextView appSub = new TextView(this);
-        appSub.setText("Payment SMS to Telegram, automatically");
+        appSub.setText("@rustpaybd");
         appSub.setTextColor(Color.parseColor("#C7DDD7"));
         appSub.setTextSize(13);
-        appSub.setTypeface(Typeface.SERIF);
+        appSub.setTypeface(Typeface.SERIF, Typeface.BOLD);
         LinearLayout.LayoutParams asLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         asLp.topMargin = dp(3);
@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
         statusText.setTextSize(15);
         statusText.setTextColor(Color.parseColor("#14231F"));
         statusText.setLineSpacing(dp(4), 1f);
-        statusText.setTypeface(Typeface.SERIF);
+        statusText.setTypeface(Typeface.SERIF, Typeface.BOLD);
         LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         stLp.topMargin = dp(8);
@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
         settingsCard.addView(inputBotToken);
 
         settingsCard.addView(fieldLabel("Chat ID(s) — comma separated", 14));
-        inputChatId = input("8379062893, -1001234567890", false);
+        inputChatId = input("-1005738192641", false);
         settingsCard.addView(inputChatId);
 
         settingsCard.addView(fieldLabel("Channel URL (reference)", 14));
@@ -238,7 +238,7 @@ public class MainActivity extends Activity {
         logText.setText("No logs yet.");
         logText.setTextSize(12);
         logText.setTextColor(Color.parseColor("#334155"));
-        logText.setTypeface(Typeface.MONOSPACE);
+        logText.setTypeface(Typeface.MONOSPACE, Typeface.NORMAL);
         logText.setLineSpacing(dp(3), 1f);
         logText.setTextIsSelectable(true);
         GradientDrawable logBg = new GradientDrawable();
@@ -257,7 +257,7 @@ public class MainActivity extends Activity {
         tip.setText("Tip: keep this app installed, allow SMS permission, and disable battery optimization for reliable forwarding.");
         tip.setTextSize(12);
         tip.setTextColor(Color.parseColor("#6B7C77"));
-        tip.setTypeface(Typeface.SERIF);
+        tip.setTypeface(Typeface.SERIF, Typeface.BOLD);
         tip.setLineSpacing(dp(2), 1f);
         LinearLayout.LayoutParams tipLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -323,7 +323,7 @@ public class MainActivity extends Activity {
         t.setText(text);
         t.setTextSize(13);
         t.setTextColor(Color.parseColor("#5E716B"));
-        t.setTypeface(Typeface.SERIF);
+        t.setTypeface(Typeface.SERIF, Typeface.BOLD);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(4);
@@ -416,7 +416,7 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTypeface(Typeface.SERIF);
+        b.setTypeface(Typeface.SERIF, Typeface.BOLD);
         b.setTextColor(Color.parseColor("#14231F"));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.WHITE);

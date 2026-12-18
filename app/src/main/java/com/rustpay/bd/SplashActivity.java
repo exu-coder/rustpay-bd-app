@@ -79,10 +79,10 @@ public class SplashActivity extends Activity {
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Automatic payment SMS to Telegram");
+        sub.setText("@rustpaybd");
         sub.setTextColor(Color.parseColor("#B9D6CF"));
         sub.setTextSize(14);
-        sub.setTypeface(Typeface.SERIF);
+        sub.setTypeface(Typeface.SERIF, Typeface.BOLD);
         sub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -101,7 +101,7 @@ public class SplashActivity extends Activity {
         loading.setText("Loading...");
         loading.setTextColor(Color.parseColor("#D6EAE5"));
         loading.setTextSize(13);
-        loading.setTypeface(Typeface.SERIF);
+        loading.setTypeface(Typeface.SERIF, Typeface.BOLD);
         loading.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
