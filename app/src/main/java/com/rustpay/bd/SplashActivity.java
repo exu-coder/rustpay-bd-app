@@ -1,4 +1,4 @@
-package com.smsrelay.payment;
+package com.rustpay.bd;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -67,7 +67,7 @@ public class SplashActivity extends Activity {
         root.addView(circleFrame);
 
         TextView title = new TextView(this);
-        title.setText("SMS Payment Relay");
+        title.setText("𝐑𝐮𝐬𝐭 𝐏𝐚𝐲");
         title.setTextColor(Color.parseColor("#F4FAF8"));
         title.setTextSize(28);
         title.setTypeface(Typeface.SERIF, Typeface.BOLD);

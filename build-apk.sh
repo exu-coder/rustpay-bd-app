@@ -80,7 +80,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -alias androiddebugkey \
     -keypass android \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=SMS Relay Debug,O=SMSRelay,C=US" >/dev/null 2>&1
+    -dname "CN=𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 Debug,O=SMSRelay,C=US" >/dev/null 2>&1
 fi
 
 "$APKSIGNER" sign \
@@ -88,9 +88,9 @@ fi
   --ks-key-alias androiddebugkey \
   --ks-pass pass:android \
   --key-pass pass:android \
-  --out "$BUILD/sms-payment-relay.apk" \
+  --out "$BUILD/rustpay-bd.apk" \
   "$BUILD/apk/aligned.apk"
 
 echo "==> Done!"
-ls -lh "$BUILD/sms-payment-relay.apk"
-echo "APK: $BUILD/sms-payment-relay.apk"
+ls -lh "$BUILD/rustpay-bd.apk"
+echo "APK: $BUILD/rustpay-bd.apk"

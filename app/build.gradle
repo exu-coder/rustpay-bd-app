@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.smsrelay.payment'
+    namespace 'com.rustpay.bd'
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.smsrelay.payment"
+        applicationId "com.rustpay.bd"
         minSdk 24
         targetSdk 35
         versionCode 1

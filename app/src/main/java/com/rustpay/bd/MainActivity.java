@@ -1,4 +1,4 @@
-package com.smsrelay.payment;
+package com.rustpay.bd;
 
 import android.Manifest;
 import android.app.Activity;
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setLayoutParams(new LinearLayout.LayoutParams(dp(56), dp(56)));
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setContentDescription("SMS Relay logo");
+        logo.setContentDescription("𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 logo");
         loadAssetImage(logo, "logo_circle.png");
         headerRow.addView(logo);
 
@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
         headerRow.addView(titleCol);
 
         TextView appTitle = new TextView(this);
-        appTitle.setText("SMS Payment Relay");
+        appTitle.setText("𝐑𝐮𝐬𝐭 𝐏𝐚𝐲");
         appTitle.setTextColor(Color.parseColor("#F5FAF8"));
         appTitle.setTextSize(24);
         appTitle.setTypeface(Typeface.SERIF, Typeface.BOLD);
@@ -511,7 +511,7 @@ public class MainActivity extends Activity {
         saveConfig();
         final String token = Config.getBotToken(this);
         final String chatId = Config.getChatId(this);
-        final String msg = "✅ <b>SMS Payment Relay test</b>\n\nThis is a test message from your SMS Relay app.\nIf you see this, Telegram forwarding is working.\n\nChat ID: <code>" + SmsParser.escape(chatId) + "</code>";
+        final String msg = "✅ <b>𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 test</b>\n\nThis is a test message from your 𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 app.\nIf you see this, Telegram forwarding is working.\n\nChat ID: <code>" + SmsParser.escape(chatId) + "</code>";
         Toast.makeText(this, "Sending test message...", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             final TelegramSender.SendResult result = TelegramSender.send(token, chatId, msg);

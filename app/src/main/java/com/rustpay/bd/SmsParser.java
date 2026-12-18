@@ -1,4 +1,4 @@
-package com.smsrelay.payment;
+package com.rustpay.bd;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

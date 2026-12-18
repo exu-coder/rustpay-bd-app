@@ -1,4 +1,4 @@
-package com.smsrelay.payment;
+package com.rustpay.bd;
 
 import android.content.Context;
 import android.content.Intent;
@@ -14,7 +14,7 @@ import java.util.Locale;
 public class LogStore {
     private static final String PREF = "sms_relay_log";
     private static final String KEY = "entries";
-    public static final String ACTION_LOG_UPDATED = "com.smsrelay.payment.LOG_UPDATED";
+    public static final String ACTION_LOG_UPDATED = "com.rustpay.bd.LOG_UPDATED";
     private static final int MAX_ENTRIES = 100;
 
     public static void append(Context ctx, String status, String summary, String detail) {

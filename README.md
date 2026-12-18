@@ -1,4 +1,4 @@
-# SMS Payment Relay (Native Android App)
+# 𝐑𝐮𝐬𝐭 𝐏𝐚𝐲 (Native Android App)
 
 Native Android app that listens for incoming payment SMS (bKash, Nagad, Rocket, Upay, bank), parses the **TrxID/amount**, and forwards it to your Telegram bot.
 
@@ -40,7 +40,7 @@ The APK will be at `app/build/outputs/apk/debug/app-debug.apk`.
 ## Install & use
 
 1. Install the APK on the Android phone that receives the payment SMS.
-2. Open **SMS Payment Relay**.
+2. Open **𝐑𝐮𝐬𝐭 𝐏𝐚𝐲**.
 3. Tap **Grant SMS Permission** and allow SMS access.
 4. Confirm the Bot Token and Chat ID are correct.
 5. Tap **Send Test** — you should receive a test message in Telegram.

@@ -1,4 +1,4 @@
-package com.smsrelay.payment;
+package com.rustpay.bd;
 
 import android.util.Log;
 
