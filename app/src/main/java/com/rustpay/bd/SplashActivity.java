@@ -38,13 +38,13 @@ public class SplashActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0B5345"));
         try {
-            InputStream is = getAssets().open("loadingbc.jpeg");
+            InputStream is = getAssets().open("loadingZc.jpeg");
             BitmapDrawable bd = new BitmapDrawable(getResources(), BitmapFactory.decodeStream(is));
             root.setBackground(bd);
             is.close();
         } catch (Exception ignored) {
             try {
-                InputStream is2 = getAssets().open("bc.jpg");
+                InputStream is2 = getAssets().open("loadingbc.jpeg");
                 BitmapDrawable bd2 = new BitmapDrawable(getResources(), BitmapFactory.decodeStream(is2));
                 root.setBackground(bd2);
                 is2.close();
@@ -77,7 +77,7 @@ public class SplashActivity extends Activity {
         logoLp.gravity = Gravity.CENTER;
         logo.setLayoutParams(logoLp);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        loadAssetImage(logo, "loging.png");
+        loadAssetImage(logo, "logo.png");
         circleFrame.addView(logo);
         content.addView(circleFrame);
 
