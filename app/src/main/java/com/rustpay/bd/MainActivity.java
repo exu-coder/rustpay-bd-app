@@ -26,6 +26,13 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import android.graphics.BitmapFactory;
 
 import java.io.InputStream;
@@ -36,7 +43,7 @@ public class MainActivity extends Activity {
 
     private EditText inputBotToken;
     private EditText inputChatId;
-    private EditText inputChannelUrl;
+
     private Switch switchEnabled;
     private TextView statusText;
     private TextView logText;
@@ -190,9 +197,7 @@ public class MainActivity extends Activity {
         inputChatId = input("-1005738192641", false);
         settingsCard.addView(inputChatId);
 
-        settingsCard.addView(fieldLabel("Channel URL (reference)", 14));
-        inputChannelUrl = input("https://t.me/+...", true);
-        settingsCard.addView(inputChannelUrl);
+        // Channel URL removed - using channel ID only
 
         LinearLayout row1 = buttonRow(18);
         Button btnSave = primaryButton("Save settings");
@@ -204,10 +209,10 @@ public class MainActivity extends Activity {
 
         LinearLayout row2 = buttonRow(10);
         Button btnPermission = outlineButton("Grant SMS permission");
-        Button btnOpenChannel = outlineButton("Open channel");
+        Button btnVerify = outlineButton("Verify channel");
         row2.addView(btnPermission, rowBtnLp(0));
-        LinearLayout.LayoutParams ocLp = rowBtnLp(dp(10));
-        row2.addView(btnOpenChannel, ocLp);
+        LinearLayout.LayoutParams vbLp = rowBtnLp(dp(10));
+        row2.addView(btnVerify, vbLp);
         settingsCard.addView(row2);
 
         // Log card
@@ -270,7 +275,7 @@ public class MainActivity extends Activity {
         btnSave.setOnClickListener(v -> saveConfig());
         btnTest.setOnClickListener(v -> sendTest());
         btnPermission.setOnClickListener(v -> requestSmsPermissions());
-        btnOpenChannel.setOnClickListener(v -> openChannel());
+        btnVerify.setOnClickListener(v -> verifyChannel());
         btnClearLog.setOnClickListener(v -> {
             LogStore.clear(this);
             refreshLog();
@@ -444,14 +449,14 @@ public class MainActivity extends Activity {
     private void loadConfig() {
         inputBotToken.setText(Config.getBotToken(this));
         inputChatId.setText(Config.getChatId(this));
-        inputChannelUrl.setText(Config.getChannelUrl(this));
+
         switchEnabled.setChecked(Config.isEnabled(this));
     }
 
     private void saveConfig() {
         Config.setBotToken(this, inputBotToken.getText().toString());
         Config.setChatId(this, inputChatId.getText().toString());
-        Config.setChannelUrl(this, inputChannelUrl.getText().toString());
+
         Config.setEnabled(this, switchEnabled.isChecked());
         updateStatus();
         Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
@@ -529,18 +534,88 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void openChannel() {
-        String url = inputChannelUrl.getText().toString().trim();
-        if (url.isEmpty()) url = Config.getChannelUrl(this);
-        if (url.isEmpty()) {
-            Toast.makeText(this, "Channel URL is empty", Toast.LENGTH_SHORT).show();
+    private void verifyChannel() {
+        saveConfig();
+        final String token = Config.getBotToken(this);
+        final String chatId = Config.getChatId(this).trim();
+        if (token.isEmpty() || chatId.isEmpty()) {
+            Toast.makeText(this, "Bot token and Chat ID required", Toast.LENGTH_SHORT).show();
             return;
         }
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (Exception e) {
-            Toast.makeText(this, "Could not open URL: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Verifying channel...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String resultMsg;
+            boolean ok = false;
+            HttpURLConnection conn = null;
+            try {
+                String target = chatId.split("[,\\s]+")[0].trim();
+                URL url = new URL("https://api.telegram.org/bot" + token.trim() + "/getChat?chat_id=" + java.net.URLEncoder.encode(target, "UTF-8"));
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(20000);
+                int code = conn.getResponseCode();
+                java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+                java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8));
+                StringBuilder sb = new StringBuilder();
+                String line; while ((line = br.readLine()) != null) sb.append(line);
+                br.close();
+                String body = sb.toString();
+                if (code >= 200 && code < 300 && body.contains("\"ok\":true")) {
+                    String title = extractJsonValue(body, "title");
+                    String username = extractJsonValue(body, "username");
+                    String type = extractJsonValue(body, "type");
+                    String id = extractJsonValue(body, "id");
+                    StringBuilder info = new StringBuilder();
+                    info.append("✅ Channel verified");
+                    if (title != null) info.append("\nName: ").append(title);
+                    if (username != null) info.append("\nUsername: @").append(username);
+                    if (type != null) info.append("\nType: ").append(type);
+                    if (id != null) info.append("\nID: ").append(id);
+                    resultMsg = info.toString();
+                    ok = true;
+                } else {
+                    resultMsg = "❌ Verify failed: " + body;
+                }
+            } catch (Exception e) {
+                resultMsg = "❌ Error: " + e.getClass().getSimpleName() + ": " + e.getMessage();
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+            final String msg = resultMsg;
+            final boolean success = ok;
+            runOnUiThread(() -> {
+                LogStore.append(MainActivity.this, success ? "✅ VERIFIED" : "❌ VERIFY FAILED", "Channel verification", msg);
+                refreshLog();
+                Toast.makeText(MainActivity.this, success ? "Channel verified" : "Verification failed", Toast.LENGTH_LONG).show();
+            });
+        }).start();
+    }
+
+    private String extractJsonValue(String json, String key) {
+        String needle = "\"" + key + "\":";
+        int i = json.indexOf(needle);
+        if (i < 0) return null;
+        int start = i + needle.length();
+        while (start < json.length() && Character.isWhitespace(json.charAt(start))) start++;
+        if (start >= json.length()) return null;
+        if (json.charAt(start) == '"') {
+            start++;
+            StringBuilder sb = new StringBuilder();
+            while (start < json.length()) {
+                char c = json.charAt(start++);
+                if (c == '\\') {
+                    if (start < json.length()) { sb.append(json.charAt(start++)); }
+                } else if (c == '"') break;
+                else sb.append(c);
+            }
+            return sb.toString();
+        } else {
+            int end = start;
+            while (end < json.length() && "-0123456789".indexOf(json.charAt(end)) >= 0) end++;
+            if (end > start) return json.substring(start, end);
         }
+        return null;
     }
 
     private void refreshLog() {
