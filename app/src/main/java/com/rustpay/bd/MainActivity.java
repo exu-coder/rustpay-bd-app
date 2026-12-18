@@ -180,14 +180,14 @@ public class MainActivity extends Activity {
         content.addView(settingsCard, scLp);
 
         settingsCard.addView(sectionTitle("Telegram settings"));
-        settingsCard.addView(sectionSub("Payment SMS details will be sent to this bot chat."));
+        settingsCard.addView(sectionSub("Payment SMS details will be sent to these Telegram chats. Use your DM chat ID and/or channel chat ID (-100...). Bot must be admin in channel."));
 
         settingsCard.addView(fieldLabel("Bot token", 18));
         inputBotToken = input("123456:ABC-DEF...", false);
         settingsCard.addView(inputBotToken);
 
-        settingsCard.addView(fieldLabel("Chat ID", 14));
-        inputChatId = input("8379062893", false);
+        settingsCard.addView(fieldLabel("Chat ID(s) — comma separated", 14));
+        inputChatId = input("8379062893, -1001234567890", false);
         settingsCard.addView(inputChatId);
 
         settingsCard.addView(fieldLabel("Channel URL (reference)", 14));

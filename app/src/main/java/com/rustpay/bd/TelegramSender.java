@@ -9,14 +9,11 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 public class TelegramSender {
-    private static final String TAG = "SmsRelay";
-
-    public static boolean send(Contextless ctx, String botToken, String chatId, String text) {
-        // ctx not used; kept simple. Overload below.
-        return false;
-    }
+    private static final String TAG = "RustPay";
 
     public static SendResult send(String botToken, String chatId, String text) {
         SendResult result = new SendResult();
@@ -31,9 +28,45 @@ public class TelegramSender {
             return result;
         }
 
+        List<String> targets = parseTargets(chatId);
+        if (targets.isEmpty()) {
+            result.ok = false;
+            result.error = "No valid chat ID";
+            return result;
+        }
+
+        boolean anyOk = false;
+        StringBuilder errors = new StringBuilder();
+        for (String target : targets) {
+            SendResult r = sendOne(botToken.trim(), target, text);
+            if (r.ok) {
+                anyOk = true;
+            } else {
+                if (errors.length() > 0) errors.append(" | ");
+                errors.append(target).append(": ").append(r.error);
+            }
+        }
+
+        result.ok = anyOk;
+        result.error = errors.length() == 0 ? null : errors.toString();
+        return result;
+    }
+
+    private static List<String> parseTargets(String chatId) {
+        List<String> out = new ArrayList<String>();
+        String[] parts = chatId.split("[,\\n\\s]+");
+        for (String p : parts) {
+            String t = p.trim();
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
+    }
+
+    private static SendResult sendOne(String botToken, String chatId, String text) {
+        SendResult result = new SendResult();
         HttpURLConnection conn = null;
         try {
-            URL url = new URL("https://api.telegram.org/bot" + botToken.trim() + "/sendMessage");
+            URL url = new URL("https://api.telegram.org/bot" + botToken + "/sendMessage");
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(15000);
@@ -42,7 +75,7 @@ public class TelegramSender {
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
 
             String payload = "{"
-                    + "\"chat_id\":" + jsonString(chatId.trim()) + ","
+                    + "\"chat_id\":" + jsonString(chatId) + ","
                     + "\"text\":" + jsonString(text) + ","
                     + "\"parse_mode\":\"HTML\","
                     + "\"disable_web_page_preview\":true"
@@ -64,7 +97,7 @@ public class TelegramSender {
                 result.error = null;
             } else {
                 result.ok = false;
-                result.error = "Telegram HTTP " + code + ": " + trimForLog(body);
+                result.error = "HTTP " + code + ": " + trimForLog(body);
             }
         } catch (Exception e) {
             Log.e(TAG, "Telegram send failed", e);
@@ -81,9 +114,6 @@ public class TelegramSender {
         public String error;
     }
 
-    // Minimal marker class to avoid confusion (not used)
-    public static class Contextless {}
-
     private static String jsonString(String s) {
         if (s == null) return "null";
         StringBuilder sb = new StringBuilder("\"");
@@ -96,11 +126,8 @@ public class TelegramSender {
                 case '\r': sb.append("\\r"); break;
                 case '\t': sb.append("\\t"); break;
                 default:
-                    if (c < 0x20) {
-                        sb.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        sb.append(c);
-                    }
+                    if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
+                    else sb.append(c);
             }
         }
         sb.append("\"");
@@ -112,9 +139,7 @@ public class TelegramSender {
         BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
         StringBuilder sb = new StringBuilder();
         String line;
-        while ((line = br.readLine()) != null) {
-            sb.append(line);
-        }
+        while ((line = br.readLine()) != null) sb.append(line);
         br.close();
         return sb.toString();
     }
@@ -122,6 +147,6 @@ public class TelegramSender {
     private static String trimForLog(String s) {
         if (s == null) return "";
         s = s.replaceAll("\\s+", " ").trim();
-        return s.length() > 300 ? s.substring(0, 300) + "..." : s;
+        return s.length() > 400 ? s.substring(0, 400) + "..." : s;
     }
 }
