@@ -41,6 +41,7 @@ public class WatchdogReceiver extends BroadcastReceiver {
                     wl.setReferenceCounted(false);
                     wl.acquire(60 * 1000L);
                 }
+                SmsInboxWatcher.checkNow(appCtx);
                 if (PendingQueue.size(appCtx) > 0) {
                     PendingQueue.flush(appCtx);
                 }

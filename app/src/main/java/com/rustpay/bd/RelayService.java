@@ -8,6 +8,8 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.database.ContentObserver;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -15,6 +17,9 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Keeps the Rust Pay relay alive in the background.
@@ -41,7 +46,11 @@ public class RelayService extends Service {
 
     private static volatile boolean running = false;
 
+    private static final long INBOX_POLL_MS = 3000L;
+
     private Handler handler;
+    private ExecutorService worker;
+    private ContentObserver inboxObserver;
     private PowerManager.WakeLock wakeLock;
     private long startedAt = 0;
     private long ticks = 0;
@@ -77,8 +86,10 @@ public class RelayService extends Service {
     public void onCreate() {
         super.onCreate();
         handler = new Handler(Looper.getMainLooper());
+        worker = Executors.newSingleThreadExecutor();
         running = true;
         createChannel();
+        startInboxWatcher();
         startedAt = System.currentTimeMillis();
         acquireWakeLock();
     }
@@ -98,6 +109,11 @@ public class RelayService extends Service {
 
         handler.removeCallbacks(tick);
         handler.post(tick);
+        handler.removeCallbacks(inboxPoll);
+        handler.postDelayed(inboxPoll, 800);
+
+        // Pick up any SMS that arrived while the service was down.
+        worker.execute(() -> SmsInboxWatcher.checkNow(getApplicationContext()));
         return START_STICKY;
     }
 
@@ -126,6 +142,49 @@ public class RelayService extends Service {
         }
     };
 
+    private final Runnable inboxPoll = new Runnable() {
+        @Override
+        public void run() {
+            if (worker != null && !worker.isShutdown()) {
+                worker.execute(() -> {
+                    try {
+                        SmsInboxWatcher.checkNow(getApplicationContext());
+                    } catch (Exception e) {
+                        Log.e(TAG, "Inbox poll failed", e);
+                    }
+                });
+            }
+            handler.postDelayed(this, INBOX_POLL_MS);
+        }
+    };
+
+    private void startInboxWatcher() {
+        try {
+            inboxObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    onChange(selfChange, null);
+                }
+
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    if (worker != null && !worker.isShutdown()) {
+                        worker.execute(() -> {
+                            try {
+                                SmsInboxWatcher.checkNow(getApplicationContext());
+                            } catch (Exception e) {
+                                Log.e(TAG, "Inbox observer failed", e);
+                            }
+                        });
+                    }
+                }
+            };
+            getContentResolver().registerContentObserver(Uri.parse("content://sms/inbox"), true, inboxObserver);
+        } catch (Exception e) {
+            Log.e(TAG, "Could not register inbox observer", e);
+        }
+    }
+
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         // User swiped the app away: come straight back.
@@ -137,14 +196,42 @@ public class RelayService extends Service {
     @Override
     public void onDestroy() {
         Log.w(TAG, "Relay service destroyed, scheduling restart");
-        if (handler != null) handler.removeCallbacksAndMessages(null);
+        if (handler != null) {
+            handler.removeCallbacksAndMessages(null);
+            handler.removeCallbacks(inboxPoll);
+        }
+        if (inboxObserver != null) {
+            try {
+                getContentResolver().unregisterContentObserver(inboxObserver);
+            } catch (Exception ignored) {
+            }
+            inboxObserver = null;
+        }
+        if (worker != null) {
+            worker.shutdownNow();
+            worker = null;
+        }
         releaseWakeLock();
         running = false;
         // Try to come back unless the user switched the relay off.
         if (Config.isEnabled(this)) {
-            scheduleWatchdog(this, 60 * 1000L);
+            scheduleWatchdog(this, 15 * 1000L);
         }
         super.onDestroy();
+    }
+
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        Log.w(TAG, "Foreground service timeout (" + fgsType + "), restarting");
+        stopSelf();
+        scheduleWatchdog(this, 5000L);
+    }
+
+    @Override
+    public void onTimeout(int startId) {
+        Log.w(TAG, "Foreground service timeout, restarting");
+        stopSelf();
+        scheduleWatchdog(this, 5000L);
     }
 
     @Override
