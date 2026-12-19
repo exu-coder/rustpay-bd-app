@@ -69,8 +69,8 @@ public class TelegramSender {
             URL url = new URL("https://api.telegram.org/bot" + botToken + "/sendMessage");
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(20000);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(10000);
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
 

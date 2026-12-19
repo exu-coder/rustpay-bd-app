@@ -27,6 +27,11 @@ public class SplashActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(buildUi());
 
+        if (Config.isEnabled(this)) {
+            RelayService.start(this);
+            RelayService.scheduleWatchdog(this, 60 * 1000L);
+        }
+
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (isFinishing()) return;
             startActivity(new Intent(SplashActivity.this, MainActivity.class));

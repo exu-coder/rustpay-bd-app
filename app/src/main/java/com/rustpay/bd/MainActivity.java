@@ -15,6 +15,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -67,6 +69,11 @@ public class MainActivity extends Activity {
         refreshLog();
         updateStatus();
         requestSmsPermissionsIfNeeded();
+
+        if (Config.isEnabled(this)) {
+            RelayService.start(this);
+            RelayService.scheduleWatchdog(this, 60 * 1000L);
+        }
     }
 
     @Override
@@ -194,6 +201,17 @@ public class MainActivity extends Activity {
         grid2.addView(btnPermission, gridBtnLp(0));
         grid2.addView(btnVerify, gridBtnLp(dp(14)));
 
+        LinearLayout grid3 = new LinearLayout(this);
+        grid3.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams g3 = new LinearLayout.LayoutParams(-1,-2); g3.topMargin = dp(14);
+        grid3.setLayoutParams(g3);
+        settingsCard.addView(grid3);
+
+        Button btnKeepAlive = primaryBtn("Keep alive\n(background)", tf);
+        Button btnRetry = outlineBtn("Retry queue", tf);
+        grid3.addView(btnKeepAlive, gridBtnLp(0));
+        grid3.addView(btnRetry, gridBtnLp(dp(14)));
+
         // Channel details panel
         channelDetailsPanel = new LinearLayout(this);
         channelDetailsPanel.setOrientation(LinearLayout.VERTICAL);
@@ -275,6 +293,8 @@ public class MainActivity extends Activity {
         btnSave.setOnClickListener(v -> saveConfig());
         btnTest.setOnClickListener(v -> sendTest());
         btnPermission.setOnClickListener(v -> requestSmsPermissions());
+        btnKeepAlive.setOnClickListener(v -> requestKeepAlive());
+        btnRetry.setOnClickListener(v -> retryQueueNow());
         btnVerify.setOnClickListener(v -> verifyChannel());
         btnClear.setOnClickListener(v -> { LogStore.clear(this); refreshLog(); Toast.makeText(this, "Log cleared", Toast.LENGTH_SHORT).show(); });
 
@@ -328,6 +348,12 @@ public class MainActivity extends Activity {
             relayEnabled = !relayEnabled;
             Config.setEnabled(this, relayEnabled);
             applyToggleVisual(wrap, knob, relayEnabled);
+            if (relayEnabled) {
+                RelayService.start(this);
+                RelayService.scheduleWatchdog(this, 60 * 1000L);
+            } else {
+                RelayService.stop(this);
+            }
             updateStatus();
         });
         // initial
@@ -460,6 +486,12 @@ public class MainActivity extends Activity {
         Config.setBotToken(this, inputBotToken.getText().toString());
         Config.setChatId(this, inputChatId.getText().toString());
         Config.setEnabled(this, relayEnabled);
+        if (relayEnabled) {
+            RelayService.start(this);
+            RelayService.scheduleWatchdog(this, 60 * 1000L);
+        } else {
+            RelayService.stop(this);
+        }
         updateStatus();
         Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
     }
@@ -475,6 +507,10 @@ public class MainActivity extends Activity {
         else sb.append("ACTIVE (waiting for SMS)");
         sb.append("\nSMS permission: ").append(hasSms ? "granted" : "NOT granted");
         sb.append("\nChat ID: ").append(Config.getChatId(this));
+        sb.append("\nBackground service: ").append(RelayService.isRunning() ? "RUNNING" : "stopped");
+        sb.append("\nBattery optimization: ").append(isIgnoringBatteryOptimizations() ? "ignored (protected)" : "ON (may stop app)");
+        int queued = PendingQueue.size(this);
+        sb.append("\nQueued retries: ").append(queued);
         statusText.setText(sb.toString());
         // sync toggle if built
         if (toggleSwitch instanceof FrameLayout) {
@@ -510,6 +546,59 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         updateStatus();
         Toast.makeText(this, hasPermission(Manifest.permission.RECEIVE_SMS) ? "SMS permission granted." : "SMS permission not granted.", Toast.LENGTH_LONG).show();
+        if (hasPermission(Manifest.permission.RECEIVE_SMS) && Config.isEnabled(this)) {
+            RelayService.start(this);
+            RelayService.scheduleWatchdog(this, 60 * 1000L);
+        }
+    }
+
+    private boolean isIgnoringBatteryOptimizations() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void requestKeepAlive() {
+        RelayService.start(this);
+        RelayService.scheduleWatchdog(this, 30 * 1000L);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !isIgnoringBatteryOptimizations()) {
+            try {
+                Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                i.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(i);
+                Toast.makeText(this, "Allow Rust Pay to run in the background, then also enable Autostart in your phone settings.", Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                } catch (Exception ignored) {
+                    Toast.makeText(this, "Open Settings > Battery > Unrestricted for Rust Pay.", Toast.LENGTH_LONG).show();
+                }
+            }
+        } else {
+            Toast.makeText(this, "Background protection is already active.", Toast.LENGTH_SHORT).show();
+        }
+        updateStatus();
+    }
+
+    private void retryQueueNow() {
+        final int before = PendingQueue.size(this);
+        if (before == 0) {
+            Toast.makeText(this, "Nothing queued. All messages were delivered.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(this, "Retrying " + before + " queued message(s)...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            PendingQueue.flush(MainActivity.this);
+            runOnUiThread(() -> {
+                refreshLog();
+                updateStatus();
+                Toast.makeText(MainActivity.this, "Queued left: " + PendingQueue.size(MainActivity.this), Toast.LENGTH_SHORT).show();
+            });
+        }).start();
     }
 
     private void sendTest() {
