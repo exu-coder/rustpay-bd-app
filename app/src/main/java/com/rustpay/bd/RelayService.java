@@ -42,7 +42,8 @@ public class RelayService extends Service {
     public static final String ACTION_STOP = "com.rustpay.bd.STOP_RELAY";
 
     private static final long HEARTBEAT_MS = 30 * 1000L;
-    private static final long WAKE_LOCK_MS = 2 * 60 * 1000L;
+    private static final long WAKE_LOCK_MS = 60 * 1000L;
+    private static final long WATCHDOG_MS = 5 * 60 * 1000L;
 
     private static volatile boolean running = false;
 
@@ -91,7 +92,7 @@ public class RelayService extends Service {
         createChannel();
         startInboxWatcher();
         startedAt = System.currentTimeMillis();
-        acquireWakeLock();
+        RelayJobService.schedule(this);
     }
 
     @Override
@@ -105,7 +106,8 @@ public class RelayService extends Service {
         }
 
         startInForeground();
-        scheduleWatchdog(this, 15 * 60 * 1000L);
+        scheduleWatchdog(this, WATCHDOG_MS);
+        RelayJobService.schedule(this);
 
         handler.removeCallbacks(tick);
         handler.post(tick);
@@ -122,8 +124,10 @@ public class RelayService extends Service {
         public void run() {
             try {
                 ticks++;
-                acquireWakeLock();
+                // Hold the CPU awake only while there is queued work; SMS
+                // delivery and exact alarms wake the CPU on their own.
                 if (Config.isEnabled(RelayService.this) && PendingQueue.size(RelayService.this) > 0) {
+                    acquireWakeLock();
                     // network work must not run on the main thread
                     new Thread(() -> {
                         try {
@@ -215,7 +219,7 @@ public class RelayService extends Service {
         running = false;
         // Try to come back unless the user switched the relay off.
         if (Config.isEnabled(this)) {
-            scheduleWatchdog(this, 15 * 1000L);
+            scheduleWatchdog(this, 10 * 1000L);
         }
         super.onDestroy();
     }
@@ -242,7 +246,10 @@ public class RelayService extends Service {
     private void startInForeground() {
         Notification n = buildNotification();
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (Build.VERSION.SDK_INT >= 34) {
+                // specialUse has no 6-hour/24h timeout like dataSync on Android 15
+                startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             } else {
                 startForeground(NOTIFICATION_ID, n);
@@ -344,7 +351,22 @@ public class RelayService extends Service {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
             PendingIntent pi = PendingIntent.getBroadcast(ctx, 4242, i, flags);
             long at = SystemClock.elapsedRealtime() + delayMs;
+            boolean exact = true;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                try {
+                    exact = am.canScheduleExactAlarms();
+                } catch (Exception ignored) {
+                    exact = false;
+                }
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                if (exact) {
+                    try {
+                        am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+                        return;
+                    } catch (SecurityException ignored) {
+                    }
+                }
                 am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
             } else {
                 am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);

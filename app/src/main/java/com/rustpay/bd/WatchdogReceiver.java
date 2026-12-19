@@ -12,7 +12,7 @@ import android.util.Log;
  */
 public class WatchdogReceiver extends BroadcastReceiver {
     private static final String TAG = "RustPay";
-    private static final long INTERVAL_MS = 15 * 60 * 1000L;
+    private static final long INTERVAL_MS = 5 * 60 * 1000L;
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -21,6 +21,7 @@ public class WatchdogReceiver extends BroadcastReceiver {
 
         // Always re-arm first so we keep beating even if the work below fails.
         RelayService.scheduleWatchdog(appCtx, INTERVAL_MS);
+        RelayJobService.schedule(appCtx);
 
         if (!Config.isEnabled(appCtx)) {
             Log.i(TAG, "Watchdog: relay disabled, skipping");

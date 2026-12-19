@@ -2,6 +2,7 @@ package com.rustpay.bd;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -81,6 +82,12 @@ public class MainActivity extends Activity {
         super.onResume();
         refreshLog();
         updateStatus();
+        if (Config.isEnabled(this)) {
+            RelayService.start(this);
+            RelayService.scheduleWatchdog(this, 5 * 1000L);
+            RelayJobService.schedule(this);
+            new Thread(() -> SmsInboxWatcher.checkNow(getApplicationContext())).start();
+        }
         IntentFilter f = new IntentFilter(LogStore.ACTION_LOG_UPDATED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(logReceiver, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(logReceiver, f);
@@ -212,6 +219,17 @@ public class MainActivity extends Activity {
         grid3.addView(btnKeepAlive, gridBtnLp(0));
         grid3.addView(btnRetry, gridBtnLp(dp(14)));
 
+        LinearLayout grid4 = new LinearLayout(this);
+        grid4.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams g4 = new LinearLayout.LayoutParams(-1,-2); g4.topMargin = dp(14);
+        grid4.setLayoutParams(g4);
+        settingsCard.addView(grid4);
+
+        Button btnAutoStart = primaryBtn("Auto-start\nsettings", tf);
+        Button btnAppInfo = outlineBtn("App info", tf);
+        grid4.addView(btnAutoStart, gridBtnLp(0));
+        grid4.addView(btnAppInfo, gridBtnLp(dp(14)));
+
         // Channel details panel
         channelDetailsPanel = new LinearLayout(this);
         channelDetailsPanel.setOrientation(LinearLayout.VERTICAL);
@@ -295,6 +313,8 @@ public class MainActivity extends Activity {
         btnPermission.setOnClickListener(v -> requestSmsPermissions());
         btnKeepAlive.setOnClickListener(v -> requestKeepAlive());
         btnRetry.setOnClickListener(v -> retryQueueNow());
+        btnAutoStart.setOnClickListener(v -> openAutoStartSettings());
+        btnAppInfo.setOnClickListener(v -> openAppInfo());
         btnVerify.setOnClickListener(v -> verifyChannel());
         btnClear.setOnClickListener(v -> { LogStore.clear(this); refreshLog(); Toast.makeText(this, "Log cleared", Toast.LENGTH_SHORT).show(); });
 
@@ -570,7 +590,8 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
                 i.setData(Uri.parse("package:" + getPackageName()));
                 startActivity(i);
-                Toast.makeText(this, "Allow Rust Pay to run in the background, then also enable Autostart in your phone settings.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Allow Rust Pay to run in the background...", Toast.LENGTH_LONG).show();
+                showBackgroundGuide();
             } catch (Exception e) {
                 try {
                     startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
@@ -582,6 +603,74 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Background protection is already active.", Toast.LENGTH_SHORT).show();
         }
         updateStatus();
+    }
+
+    private void openAppInfo() {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            i.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Open Settings > Apps > Rust Pay", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openAutoStartSettings() {
+        // OEM auto-start / background-run pages (ColorOS / OPPO / Realme / OnePlus first).
+        String[][] candidates = new String[][] {
+                {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+                {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+                {"com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity"},
+                {"com.coloros.safecenter", "com.coloros.oppoguardelf.permission.startup.StartupAppListActivity"},
+                {"com.oplus.battery", "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"},
+                {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+                {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+                {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"}
+        };
+        for (String[] c : candidates) {
+            try {
+                Intent i = new Intent();
+                i.setClassName(c[0], c[1]);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        // Fallback: app details page where battery/background options live.
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            i.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+            Toast.makeText(this, "Open Battery / Background settings and allow background activity for Rust Pay.", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Open Settings > Apps > Rust Pay and allow background activity.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showBackgroundGuide() {
+        try {
+            new AlertDialog.Builder(this)
+                    .setTitle("Keep Rust Pay running in background")
+                    .setMessage("On ColorOS / OPPO / Realme / OnePlus phones, Android freezes apps in the background unless these are enabled:\n\n"
+                            + "1. Allow background activity (Battery > App battery management > Rust Pay > Allow background activity / Unrestricted)\n"
+                            + "2. Auto-launch / Auto-start: allow Rust Pay\n"
+                            + "3. Lock the app in Recents (open Recents, tap Rust Pay > Lock)\n\n"
+                            + "Tap 'Auto-start settings' below and enable Rust Pay in the list.")
+                    .setPositiveButton("Auto-start settings", (d, w) -> openAutoStartSettings())
+                    .setNeutralButton("Battery settings", (d, w) -> {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        } catch (Exception ignored) {
+                        }
+                    })
+                    .setNegativeButton("Close", null)
+                    .show();
+        } catch (Exception ignored) {
+        }
     }
 
     private void retryQueueNow() {

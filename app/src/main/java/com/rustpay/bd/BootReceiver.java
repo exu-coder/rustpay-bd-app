@@ -18,6 +18,7 @@ public class BootReceiver extends BroadcastReceiver {
         if (!Config.isEnabled(appCtx)) return;
 
         RelayService.start(appCtx);
-        RelayService.scheduleWatchdog(appCtx, 60 * 1000L);
+        RelayService.scheduleWatchdog(appCtx, 10 * 1000L);
+        RelayJobService.schedule(appCtx);
     }
 }
